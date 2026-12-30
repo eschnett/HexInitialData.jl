@@ -14,7 +14,7 @@
 using SpacetimeMetrics
 using ApparentHorizonFinder: ADMVars, find_horizon
 using KorzynskiSpin: horizon_spin
-using HexMeshes: Mesh, locate_point, element_point_and_jac, tensor_interp_grad
+using HexMeshes: Mesh, locate_point, element_point_and_jac, lagrange_basis, lagrange_basis_deriv
 using HexCGSEM: DofHandler, ReferenceElement
 using StaticArrays: SVector, SMatrix, SArray
 using LinearAlgebra: inv, transpose
@@ -137,10 +137,85 @@ end
 # FE-evaluated solved fields and the analytic free data: γ_ij = ψ⁴ γ̃_ij,
 # ∂_k γ_ij = 4ψ³(∂_kψ)γ̃_ij + ψ⁴ ∂_kγ̃_ij, and K_ij = ψ⁻² lower(Ã)_ij + (K/3)γ_ij with
 # Ã^{ij} = (ψ⁷/2Q)[(L̃β)^{ij} − ũ^{ij}] — the SAME operators the coupled solve uses (`_Mcov`,
-# `_Lf`, `_lower`). ψ, ∇ψ, β, ∂β, Q come from `tensor_interp_grad` at the located
+# `_Lf`, `_lower`). ψ, ∇ψ, β, ∂β, Q come from `_interp_fields` at the located
 # element/reference point; the conformal free data (γ̃, Γ̃, K, ∂γ̃) from the background.
 # Points outside the (excised) domain fall back to the background — benign for a
 # horizon that lies in the domain interior (excision strictly inside it).
+
+# `solved_spacetime` is evaluated at every point of another code's grid, from many threads at
+# once, so it must not allocate: at 1e8 points the garbage collector, not the arithmetic, is
+# what such a caller waits for. The degree is a runtime value, so the 1D basis is held in
+# tuples padded with zeros to this many nodes, which needs neither a heap array nor a
+# dispatch on the degree.
+const _MAX_NODES = 16
+
+# Value and derivative at `ξ` of the Lagrange basis function of node `i` of the `N` nodes
+# `xs`: `HexMeshes.lagrange_basis` and `lagrange_basis_deriv`, the same products in the same
+# order (so the same bits), with each quotient formed once.
+@inline function _basis_pair(xs, ξ::Float64, i::Int, N::Int)
+    q = ntuple(m -> m ≤ N ? @inbounds((ξ - xs[m]) / (xs[i] - xs[m])) : 1.0, Val(_MAX_NODES))
+    ℓ = 1.0
+    d = 0.0
+    @inbounds for j in 1:N
+        j == i && continue
+        ℓ *= q[j]
+        t = 1.0 / (xs[i] - xs[j])
+        for m in 1:N
+            (m == i || m == j) && continue
+            t *= q[m]
+        end
+        d += t
+    end
+    return ℓ, d
+end
+
+# The basis functions' values and their derivatives at `ξ`, as two tuples of `_MAX_NODES`.
+function _point_basis(xs, ξ::Float64)
+    N = length(xs)
+    b = ntuple(i -> i ≤ N ? _basis_pair(xs, ξ, i, N) : (0.0, 0.0), Val(_MAX_NODES))
+    return map(first, b), map(last, b)
+end
+
+# The five solved fields at the reference point `ξ` of element `e`: their values, and their
+# gradients in `ξ` as the rows of a 5×3 matrix. This is `HexMeshes.tensor_interp_grad` of
+# each field, summed in its order, for all five in one sweep over the element's nodes.
+function _interp_fields(U::AbstractVector, dof::DofHandler{3}, e::Integer, ξ::SVector{3, Float64}, xs)
+    N = length(xs)
+    dof.nlocal == N^3 ||
+        throw(ArgumentError("the DOF numbering has degree $(dof.p), the reference element $(N - 1)"))
+    if N ≤ _MAX_NODES
+        return _interp_sums(U, dof, e, N, _point_basis(xs, ξ[1]), _point_basis(xs, ξ[2]), _point_basis(xs, ξ[3]))
+    end
+    basis(ξa) = (lagrange_basis(xs, ξa), lagrange_basis_deriv(xs, ξa))      # allocates
+    return _interp_sums(U, dof, e, N, basis(ξ[1]), basis(ξ[2]), basis(ξ[3]))
+end
+
+function _interp_sums(U, dof, e, N, (ℓξ, dξ), (ℓη, dη), (ℓζ, dζ))
+    n = dof.ndofs
+    s = g1 = g2 = g3 = zero(SVector{5, Float64})
+    nd = 0
+    @inbounds for k in 1:N, j in 1:N, i in 1:N
+        nd += 1
+        a = dof.local2global[nd, e]
+        u = SVector{5, Float64}(U[a], U[n + a], U[2n + a], U[3n + a], U[4n + a])
+        s += u * ℓξ[i] * ℓη[j] * ℓζ[k]
+        g1 += u * dξ[i] * ℓη[j] * ℓζ[k]
+        g2 += u * ℓξ[i] * dη[j] * ℓζ[k]
+        g3 += u * ℓξ[i] * ℓη[j] * dζ[k]
+    end
+    return s, hcat(g1, g2, g3)
+end
+
+# The free data's fields in the form `solved_spacetime` returns, for a point outside the
+# domain.
+function _background_spacetime(m::SpacetimeMetrics.AbstractMetric, x::SVector{3, Float64})
+    f = adm_fields(m, x)
+    α = lapse(m, x)
+    dα = ForwardDiff.gradient(y -> lapse(m, y), x)
+    β = SVector{3, Float64}(shift(m, x))
+    dβ = SMatrix{3, 3, Float64}(ForwardDiff.jacobian(y -> SVector{3}(shift(m, y)), x))
+    return (; α, dα = SVector{3, Float64}(dα), β, dβ, γ = f.γ, ∂γ = f.∂γ, K = f.K)
+end
 
 """
     solved_spacetime(m, U, dof, mesh, refel, x) → NamedTuple
@@ -152,36 +227,23 @@ lapse is `α = Q/ψ`; γ and K as [`_solved_geometry`](@ref) reconstructs them, 
 FE-evaluated ψ, β, Q and the analytic free data. A point outside the domain (inside an
 excised sphere) reads the free data, with their gradients by ForwardDiff. This is what
 a host tool needs to put the data onto another code's grid: the 4-metric and its
-spatial derivatives at any point, from the spectral basis.
+spatial derivatives at any point, from the spectral basis. It allocates nothing up to degree
+$(_MAX_NODES - 1) and writes to none of its arguments, so any number of threads may call it
+on the same solution.
 """
 function solved_spacetime(m::SpacetimeMetrics.AbstractMetric, U::AbstractVector, dof::DofHandler{3},
                           mesh::Mesh{3}, refel::ReferenceElement, xs)
     x = SVector{3, Float64}(xs[1], xs[2], xs[3])
     e, ξ = locate_point(mesh, x)
-    if e == 0
-        f = adm_fields(m, x)                          # outside the domain: background
-        α = lapse(m, x)
-        dα = ForwardDiff.gradient(y -> lapse(m, y), x)
-        β = SVector{3, Float64}(shift(m, x))
-        dβ = SMatrix{3, 3, Float64}(ForwardDiff.jacobian(y -> SVector{3}(shift(m, y)), x))
-        return (; α, dα = SVector{3, Float64}(dα), β, dβ, γ = f.γ, ∂γ = f.∂γ, K = f.K)
-    end
-    N = refel.p + 1
-    ndofs = dof.ndofs
-    nl = dof.nlocal
+    e == 0 && return _background_spacetime(m, x)
+    v, G = _interp_fields(U, dof, e, ξ, refel.nodes)
     _, J = element_point_and_jac(mesh, e, ξ)
     JiT = transpose(inv(J))
-    ue = Array{Float64, 3}(undef, N, N, N)
-    function fg(fld)
-        @inbounds for nd in 1:nl
-            ue[nd] = U[(fld - 1) * ndofs + dof.local2global[nd, e]]
-        end
-        val, gref = tensor_interp_grad(ue, ξ[1], ξ[2], ξ[3], refel.nodes)
-        return val, JiT * gref                        # physical gradient
-    end
-    ψ, ∇ψ = fg(1)
-    b1, gb1 = fg(2); b2, gb2 = fg(3); b3, gb3 = fg(4)
-    Q, ∇Q = fg(5)
+    grad(fld) = JiT * G[fld, :]                       # physical gradient
+    ψ, b1, b2, b3, Q = v
+    ∇ψ = grad(1)
+    gb1 = grad(2); gb2 = grad(3); gb3 = grad(4)
+    ∇Q = grad(5)
     dβ = SMatrix{3, 3, Float64}(gb1[1], gb2[1], gb3[1], gb1[2], gb2[2], gb3[2], gb1[3], gb2[3], gb3[3])  # dβ[i,k]=∂_kβ^i
     γ̃d = conformal_metric(m, x)
     γ̃u = inverse_conformal_metric(m, x)

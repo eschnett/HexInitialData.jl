@@ -19,6 +19,7 @@ How the package got where it is. The current design is in [CODE.md](CODE.md).
 - [Resumable degree sequences](#resumable-degree-sequences)
 - [Solution files](#solution-files)
 - [Adaptive h-runaway](#adaptive-h-runaway)
+- [Point evaluation](#point-evaluation)
 
 ## Origin
 
@@ -248,3 +249,18 @@ p-move ([CODE.md](CODE.md#mesh-adaptation)). With it the example's binary at its
 goes `p = 2 → 3 → 4` (14k, 48k, 112k DOFs) and returns M_ADM = 1.1608, in line with the fixed-mesh
 `p = 4` continuation (1.16–1.21, [above](#continuation-after-the-centre-fix)). Tests that build
 the binary meshes but solve nothing check the rules.
+
+## Point evaluation
+
+2026-12-30, at Erik's request: TreeGeneralizedHarmonic's start from the `p = 10` pair spent
+most of its wall time freeing and allocating memory. `solved_spacetime` allocated 27 kB in
+about 460 pieces a point at `p = 10`: the element's nodal values (11 kB), and `HexMeshes`'
+Lagrange basis, whose tuples of a length known only at run time are built on the heap, 30
+times a point. The lapse was also a captured variable assigned in two branches, so the
+result's type was not inferred and the callers allocated as well. It now allocates nothing,
+and takes 17 μs instead of 51 (`p = 10`, one laptop core); 300 000 points on 4 threads take
+1.1 s instead of 3.7. All fields but `K` are the old ones to the bit at every point
+compared; `K` differs by up to `7·10⁻¹⁶` relative, where the compiler fuses other
+multiply-adds in the same expression. Rejected: a method per degree (`Val(p + 1)`), which
+needs a dispatch at every call and compiles each degree, and sum factorization, which would
+round differently.

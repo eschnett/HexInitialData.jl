@@ -61,6 +61,12 @@ The diagnostic functions:
 * `adm_quantities` — ADM mass and spin from a surface integral at i⁰.
 * `apparent_horizon` / `horizon_quantities` — horizon area, irreducible / Christodoulou
   mass, and Korzyński spin, on the background or the solved data.
+* `solved_spacetime` — the 3+1 fields and their spatial derivatives at any point, for a
+  code that puts the solution onto its own grid. Such a caller evaluates about 10⁸ points
+  from all its threads, so an evaluation allocates nothing (up to degree 15: the 1D basis
+  is held in tuples of `_MAX_NODES = 16`, not in arrays or a type of the run's degree), its
+  type is inferred, and it only reads its arguments. It takes about 17 μs at `p = 10` (one
+  laptop core). The interpolation is `HexMeshes.tensor_interp_grad`'s sums in the same order.
 
 ## Method
 
@@ -413,8 +419,9 @@ weights are in `test/test_groups.jl`; every file runs on its own.
   mortar solve (matrix-free, fixed lapse, with ILU and with AMG), the LOR operator's in-place
   assembly against its triplets and both preconditioners on it, the h-refinement path of the
   adaptive driver and its refinement rules on the binary's meshes (no solve), the solved-data diagnostics, the constraints on the conforming single
-  hole, the binary setup, and a solution file read back to the bit with its refusals
-  (`io_tests`).
+  hole, the binary setup, a solution file read back to the bit with its refusals
+  (`io_tests`), and `solved_spacetime` against HexMeshes' interpolation and without
+  allocations (`diagnostics_tests`).
 - **gate** adds the instantiations that cost most: the Neumann-lapse solve, the
   isolated-horizon BCs on a mortar mesh, a spinning hole with Kerr's Ω⃗_H and a boosted
   hole with its horizon velocity in both systems (`horizon_bc_tests`), the adaptive p-refinement to
