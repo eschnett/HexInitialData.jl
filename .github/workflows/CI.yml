@@ -1,10 +1,10 @@
 name: CI
 
-# The two GitHub runs of TreeAMR's TESTING.md, whose rules XCTS follows (CODE.md, "Tests"):
+# The two GitHub runs of TreeAMR's TESTING.md, whose rules HexInitialData follows (CODE.md, "Tests"):
 #
 # - quick: a pull request and a push to `main` run the quick tier on Linux, bounds checks
 #   forced, on the default budget of three cores (three processes of one thread), each job
-#   within ten minutes. Julia 1.11 is XCTS's floor (`[sources]` needs it; Erik keeps it,
+#   within ten minutes. Julia 1.11 is HexInitialData's floor (`[sources]` needs it; Erik keeps it,
 #   2026-12-13), and the latest release runs beside it. The floor's job does not force
 #   bounds checks: Julia 1.11 cannot use the precompiled images under `--check-bounds=yes`,
 #   so each test process compiled everything again, and the job ran out of its 15 minutes
@@ -15,7 +15,7 @@ name: CI
 #   from `main` by path): Linux at one and at four threads with bounds checks forced, and
 #   one macOS cell. No coverage cell: the repository has no coverage service.
 #
-# XCTS takes six sibling packages by relative path (`[sources]` in `Project.toml`:
+# HexInitialData takes six sibling packages by relative path (`[sources]` in `Project.toml`:
 # `../HexCGSEM`, …), so each job clones each sibling's `main` beside the checkout under the
 # folder name that path uses; a sibling's unpushed commits are not seen here. Markdown
 # changes run nothing.
@@ -61,7 +61,7 @@ jobs:
       JULIA_CPU_TARGET: "x86-64-v3"
     steps:
       - uses: actions/checkout@v7
-      - name: Check out the path siblings beside XCTS
+      - name: Check out the path siblings beside HexInitialData
         run: |
           cd ..
           for r in AbstractSphericalHarmonics.jl:AbstractSphericalHarmonics.jl \
@@ -85,7 +85,7 @@ jobs:
           coverage: false
         env:
           JULIA_NUM_THREADS: 1
-          XCTS_TEST_TIER: quick
+          HEXINITIALDATA_TEST_TIER: quick
 
   # Whether the scheduled run has anything to test: on a Monday always, on other days only
   # if `main` got a commit in the last day (25 hours, for the schedule's jitter).
@@ -130,7 +130,7 @@ jobs:
       JULIA_CPU_TARGET: ${{ matrix.cpu }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check out the path siblings beside XCTS
+      - name: Check out the path siblings beside HexInitialData
         run: |
           cd ..
           for r in AbstractSphericalHarmonics.jl:AbstractSphericalHarmonics.jl \
@@ -152,6 +152,6 @@ jobs:
           coverage: false
         env:
           JULIA_NUM_THREADS: ${{ matrix.threads }}
-          XCTS_TEST_TIER: gate
+          HEXINITIALDATA_TEST_TIER: gate
           # The runner's four vCPUs: at four threads that is one process.
           TREE_TEST_CORES: 4

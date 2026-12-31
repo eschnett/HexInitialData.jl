@@ -1,4 +1,4 @@
-# XCTS.jl — agent guide
+# HexInitialData.jl — agent guide
 
 ## Contents
 
@@ -40,7 +40,7 @@ matrix-free Newton–Krylov, targeting ~1e-10. See [CODE.md](CODE.md#method).
 
 - Tests follow TreeAMR's
   [TESTING.md](https://github.com/eschnett/TreeAMR.jl/blob/main/TESTING.md): three tiers,
-  `quick ⊆ gate ⊆ full`, chosen by `XCTS_TEST_TIER` (`quick` unless set), on a budget of
+  `quick ⊆ gate ⊆ full`, chosen by `HEXINITIALDATA_TEST_TIER` (`quick` unless set), on a budget of
   `TREE_TEST_CORES` cores (3 unless set) under the machine-wide test lock. Which test is in
   which tier, and the measured times: [CODE.md](CODE.md#tests). The suite starts no
   subprocesses of its own.
@@ -49,7 +49,7 @@ matrix-free Newton–Krylov, targeting ~1e-10. See [CODE.md](CODE.md#method).
     `julia --project=. test/runtests.jl coupled_tests matfree_tests`.
   - quick: GitHub CI on every push (below).
   - gate (before a merge): `ci/gate.sh submit --post <sha>`, then
-    `ci/gate.sh collect --post <sha>`, run in `~/src/jl/XCTS` (not a worktree); it runs
+    `ci/gate.sh collect --post <sha>`, run in `~/src/jl/HexInitialData` (not a worktree); it runs
     `jobs/gate.toml` on Symmetry and posts the commit status `gate`, which `main` requires.
     A pull request that changes only Markdown needs no gate; Erik merges it past the
     requirement.
@@ -65,7 +65,7 @@ matrix-free Newton–Krylov, targeting ~1e-10. See [CODE.md](CODE.md#method).
   `symmetry-hpc` skill) and most also `local`:
 
   ```bash
-  simlaunch snapshot ~/src/jl/XCTS --study <study> --note "<what it is for>"
+  simlaunch snapshot ~/src/jl/HexInitialData --study <study> --note "<what it is for>"
   simlaunch prepare <study> --site symmetry --spec jobs/<spec>.toml
   simlaunch submit <study> jobs/<spec>.toml --site symmetry   # prints the simwatch command
   ```
@@ -102,12 +102,15 @@ matrix-free Newton–Krylov, targeting ~1e-10. See [CODE.md](CODE.md#method).
 - Confirm a surprising ADM or horizon mass by varying the mesh before reporting it;
   M_ADM below the horizon masses can be physical
   ([CODE.md](CODE.md#accuracy-and-diagnostics)).
+- The package was XCTS.jl. What names the method keeps that name: `solve_xcts`, the
+  examples' `XCTS_*` variables, and a solution file's `format` and `xcts_version`
+  ([HISTORY.md](HISTORY.md#rename-to-hexinitialdata)).
 - Mesh, operator and metric changes may belong in the sibling packages
   ([CODE.md](CODE.md#code-structure)).
 
 ## Repository
 
-- Remote: `origin`, https://github.com/eschnett/XCTS.jl (public). Main branch: `main`.
+- Remote: `origin`, https://github.com/eschnett/HexInitialData.jl (public). Main branch: `main`.
   Ask before every push.
 - CI (`.github/workflows/CI.yml`): the quick run (the quick tier, at the latest Julia with
   bounds checks forced, and at the floor 1.11 without, which is too slow there with them)

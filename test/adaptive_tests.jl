@@ -6,8 +6,8 @@
 # regression for the binary p=2 h-runaway (the M_ADM=1.311 failure).
 
 using Test
-using XCTS
-using XCTS: solve_xcts_adaptive, adm_quantities, _refine_move, _plan_refinement, _qoi_verdict
+using HexInitialData
+using HexInitialData: solve_xcts_adaptive, adm_quantities, _refine_move, _plan_refinement, _qoi_verdict
 using HexMeshes: make_one_hole_ball_mortar_mesh, make_asymmetric_two_hole_ball_mortar_mesh,
                  element_region
 

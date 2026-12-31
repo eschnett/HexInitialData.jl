@@ -6,9 +6,9 @@
 # same mesh), the ADM mass and each hole's horizon, and with `save=<file>` writes the
 # solution for the host tool that puts it onto a TreeAMR forest: as HDF5 when the name
 # ends in `.h5` (`save_solution`; the mesh, the numbering and the fields as arrays, read
-# by `load_solution` on any later Julia and XCTS: `CODE.md`, "Solution files"), otherwise
+# by `load_solution` on any later Julia and HexInitialData: `CODE.md`, "Solution files"), otherwise
 # by `Serialization` (`m`, `mesh`, `p`, `U`, `dof`, the options), which only the same
-# Julia and the same XCTS read back.
+# Julia and the same HexInitialData read back.
 #
 #     julia -t 32 --project=. examples/harmonic_holes.jl d=8 p=8 M_h=32 save=out.h5
 #
@@ -50,7 +50,7 @@
 #     … pseq=2,4,6,8,10 save=out.h5                       # killed inside p = 10
 #     … pseq=2,4,6,8,10 save=out.h5 u0file=out.p8.h5      # solves p = 10 only
 
-using XCTS, SpacetimeMetrics
+using HexInitialData, SpacetimeMetrics
 using HexMeshes: make_one_hole_ball_mortar_mesh, make_two_hole_ball_mortar_mesh
 using HexCGSEM: ReferenceElement, DofHandler
 using StaticArrays: SVector

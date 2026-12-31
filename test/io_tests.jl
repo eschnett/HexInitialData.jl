@@ -6,7 +6,7 @@
 #     and free data that no longer give the check points' values.
 
 using Test
-using XCTS
+using HexInitialData
 using HexMeshes: make_two_hole_ball_mortar_mesh
 using HexCGSEM: ReferenceElement, DofHandler
 using HDF5: h5open, attributes, delete_attribute

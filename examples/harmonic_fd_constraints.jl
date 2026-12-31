@@ -1,4 +1,4 @@
-# Is XCTS's error, once the solution is sampled onto a TreeGeneralizedHarmonic grid, below
+# Is the XCTS solution's error, once it is sampled onto a TreeGeneralizedHarmonic grid, below
 # that grid's own discretization error? Solves one harmonic Kerr hole (spin 0, mass
 # `mass`, inner Dirichlet sphere `R1`) as `harmonic_single.jl` does, then samples the
 # solved 3+1 fields (γ_ij, K_ij) and the exact ones at the vertices of a uniform grid of
@@ -16,7 +16,7 @@
 # Keys (defaults): harmonic_single.jl's p M M_h L A M_f M_i M_s R1 mass tol gmres_rtol
 #                  maxit, and q=4 hs=48,96,192 (h = 1/each) rmax=1.5
 
-using XCTS, SpacetimeMetrics
+using HexInitialData, SpacetimeMetrics
 using HexMeshes: make_one_hole_ball_mortar_mesh
 using HexCGSEM: ReferenceElement
 using StaticArrays, LinearAlgebra, Printf
@@ -135,8 +135,8 @@ function constraints(γ, K, I, h)
     return H, SVector(Mi)
 end
 
-exact(x) = (f = XCTS.adm_fields(m, x); (f.γ, f.∂γ, f.K))
-solved(x) = XCTS._solved_geometry(m, s.U, s.dof, mesh, refel, x)
+exact(x) = (f = HexInitialData.adm_fields(m, x); (f.γ, f.∂γ, f.K))
+solved(x) = HexInitialData._solved_geometry(m, s.U, s.dof, mesh, refel, x)
 edges = (0.2, 0.375, 0.5, 0.75, 1.0, rmax)
 
 for h in hs

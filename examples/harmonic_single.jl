@@ -12,7 +12,7 @@
 # Keys (defaults): p=6 M=2 M_h=2 L=0.25 A=0.5 M_f=2 M_i=2 M_s=4 R1=0.125 mass=0.5
 #                  tol=1e-10 gmres_rtol=1e-12 maxit=30 horizon=1
 
-using XCTS, SpacetimeMetrics
+using HexInitialData, SpacetimeMetrics
 using HexMeshes: make_one_hole_ball_mortar_mesh
 using HexCGSEM: ReferenceElement, dof_coords
 using StaticArrays: SVector
@@ -57,7 +57,7 @@ for g in 1:nd
     r = sqrt(x[1]^2 + x[2]^2 + x[3]^2)
     b = findlast(e -> e ≤ r, edges)
     (b === nothing || b ≥ length(edges)) && continue
-    ex = XCTS._exact_fields(m, x)
+    ex = HexInitialData._exact_fields(m, x)
     eψ = abs(s.U[g] - ex[1])
     eβ = sqrt(sum(abs2, (s.U[f * nd + g] - ex[f + 1]) for f in 1:3))
     eQ = abs(s.U[4nd + g] - ex[5])

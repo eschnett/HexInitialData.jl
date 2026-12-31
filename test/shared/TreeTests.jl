@@ -1,9 +1,9 @@
 # VENDORED from TreeAMR (https://github.com/eschnett/TreeAMR.jl), test/shared/TreeTests.jl at
-# commit b9db650 (2026-12-09), unchanged below this note but for one line marked `XCTS:` in
-# `start_test_process`. XCTS follows TreeAMR's TESTING.md
-# but does not depend on TreeAMR, which needs Julia 1.13 while XCTS keeps 1.11 (Erik,
+# commit b9db650 (2026-12-09), unchanged below this note but for one line marked `HexInitialData:` in
+# `start_test_process`. HexInitialData follows TreeAMR's TESTING.md
+# but does not depend on TreeAMR, which needs Julia 1.13 while HexInitialData keeps 1.11 (Erik,
 # 2026-12-13), so it carries this copy. To update it, copy TreeAMR's file over everything
-# below this note, change the commit above, and keep the `XCTS:` line: Julia 1.11 starts
+# below this note, change the commit above, and keep the `HexInitialData:` line: Julia 1.11 starts
 # with no interactive thread and refuses `--threads=N,0`, which TreeAMR (Julia 1.13 and
 # later, one interactive thread by default) never passes.
 #
@@ -513,7 +513,7 @@ end
 function start_test_process(script, label, files, threads)
     project = Base.active_project()
     path, io = mktemp()
-    counts = Threads.nthreads(:interactive) > 0 ?   # XCTS: Julia 1.11 refuses `--threads=N,0`
+    counts = Threads.nthreads(:interactive) > 0 ?   # HexInitialData: Julia 1.11 refuses `--threads=N,0`
              "$threads,$(Threads.nthreads(:interactive))" : "$threads"
     julia = `$(Base.julia_cmd()) --threads=$counts --project=$project`
     cmd = addenv(`$julia $script $files`, "TREE_TEST_GROUP" => label)

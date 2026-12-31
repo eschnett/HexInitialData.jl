@@ -7,8 +7,8 @@
 #     mortar, with line-search AND dogleg, and with the horizon-Robin + no-shear shift BCs.
 
 using Test
-using XCTS
-using XCTS: SuperposedKerrSchild, solve_xcts, assemble_coupled_jacobian_tangent, CoupledFreeData,
+using HexInitialData
+using HexInitialData: SuperposedKerrSchild, solve_xcts, assemble_coupled_jacobian_tangent, CoupledFreeData,
             _bulk_jvp!, _bulk_vjp!, matfree_jvp_ad, matfree_gmres, _PrecOp, _exact_fields,
             assemble_loworder_jacobian, build_loworder_preconditioner,
             inverse_conformal_metric, conformal_metric, conformal_christoffel,
@@ -52,7 +52,7 @@ _fdc(m) = x -> CoupledFreeData(inverse_conformal_metric(m, x), conformal_metric(
         @test norm(yt - transpose(J) * x) / norm(transpose(J) * x) < 1e-11 # adjoint = Jᵀ·x
         @test abs(dot(x, J * v) - dot(yt, v)) / abs(dot(x, J * v)) < 1e-12 # adjoint identity
         # ForwardDiff-through-residual oracle agrees with the hand-written JVP
-        yad = matfree_jvp_ad(u -> XCTS.assemble_coupled_residual(u, dof, mesh, tq, w, Ji, P), U, v)
+        yad = matfree_jvp_ad(u -> HexInitialData.assemble_coupled_residual(u, dof, mesh, tq, w, Ji, P), U, v)
         @test norm(y - yad) / norm(yad) < 1e-11
     end
 
@@ -78,18 +78,18 @@ _fdc(m) = x -> CoupledFreeData(inverse_conformal_metric(m, x), conformal_metric(
         Random.seed!(3)
         U2 = U .* (1 .+ 1e-2 .* rand(NF * nd))
         _progress("dG cache in place, BC rows, restricted reduction, quadrature norm")
-        dg = XCTS.precompute_dg(U, dof, mesh, tq, Ji, P)
-        dgr = XCTS.precompute_dg(U2, dof, mesh, tq, Ji, P)
-        XCTS.precompute_dg!(dgr, U, dof, mesh, tq, Ji, P)
+        dg = HexInitialData.precompute_dg(U, dof, mesh, tq, Ji, P)
+        dgr = HexInitialData.precompute_dg(U2, dof, mesh, tq, Ji, P)
+        HexInitialData.precompute_dg!(dgr, U, dof, mesh, tq, Ji, P)
         @test dgr == dg
-        @test_throws DimensionMismatch XCTS.precompute_dg!(dg[1:1, :], U, dof, mesh, tq, Ji, P)
+        @test_throws DimensionMismatch HexInitialData.precompute_dg!(dg[1:1, :], U, dof, mesh, tq, Ji, P)
 
         M = assemble_loworder_jacobian(U, dof, mesh, refel, fd)
         n = size(M, 1)
         mask = zeros(n); mask[[(f - 1) * nd + g for f in (2, 5) for g in 1:nd if rand() < 0.2]] .= 1.0
         A = Diagonal(mask) * sprandn(n, n, 5 / n) + Diagonal(mask)
         ref = (M - Diagonal(mask) * M) + A
-        new = XCTS._zero_rows!(copy(M), mask) + A
+        new = HexInitialData._zero_rows!(copy(M), mask) + A
         @test findnz(new) == findnz(ref)
 
         C, indep = build_constraints(dof, mesh, refel)
@@ -100,7 +100,7 @@ _fdc(m) = x -> CoupledFreeData(inverse_conformal_metric(m, x), conformal_metric(
 
         Mm = assemble_mass(dof, mesh, tq)
         for e in (randn(nd), U[1:nd])
-            @test XCTS._mnorm2(e, dof, mesh, tq, w) ≈ dot(e, Mm * e) rtol = 1e-13
+            @test HexInitialData._mnorm2(e, dof, mesh, tq, w) ≈ dot(e, Mm * e) rtol = 1e-13
         end
     end
 
@@ -125,11 +125,11 @@ _fdc(m) = x -> CoupledFreeData(inverse_conformal_metric(m, x), conformal_metric(
         # with the full coupling too. Guards a pattern that misses an entry (a value added at
         # the wrong row), a column added twice or by two threads, and a lost sub-cell.
         for full in (false, true)
-            Xn = XCTS.node_coords(mesh, refel); nsub = p^3
+            Xn = HexInitialData.node_coords(mesh, refel); nsub = p^3
             Kb = Array{Float64, 3}(undef, 8NF, 8NF, nsub); Gb = Vector{NTuple{8, Int}}(undef, nsub)
             Ii = Int[]; Jj = Int[]; Vv = Float64[]
             for e in 1:mesh.Ne
-                XCTS._lor_element!(Kb, Gb, 0, e, U, dof, Xn, _fdc(m), full)
+                HexInitialData._lor_element!(Kb, Gb, 0, e, U, dof, Xn, _fdc(m), full)
                 for sc in 1:nsub, ft in 1:NF, a in 1:8, fs in 1:NF, b in 1:8
                     Gb[sc][1] == 0 && continue
                     val = Kb[(ft - 1) * 8 + a, (fs - 1) * 8 + b, sc]
@@ -170,9 +170,9 @@ _fdc(m) = x -> CoupledFreeData(inverse_conformal_metric(m, x), conformal_metric(
         # hierarchy's nonzeros are of the order of the operator's.
         Mff = Mlo[free, free]
         fr = [searchsortedfirst(free, (f - 1) * nd + 1):searchsortedlast(free, f * nd) for f in 1:NF]
-        Pa = XCTS._amg_preconditioner(Mff, fr)
+        Pa = HexInitialData._amg_preconditioner(Mff, fr)
         @test Pa.ranges == fr
-        @test XCTS._amg_nnz(Pa) < 2 * nnz(Mff)
+        @test HexInitialData._amg_nnz(Pa) < 2 * nnz(Mff)
     end
 
     # A matrix-free solve must reproduce the assembled :lu solution (line-search & dogleg).

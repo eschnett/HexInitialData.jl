@@ -11,7 +11,7 @@
 # path uses ILU-GMRES.
 
 using Test
-using XCTS
+using HexInitialData
 using HexMeshes: make_shell_mesh
 using HexCGSEM: ReferenceElement, QuadratureRule, TensorQuadrature, DofHandler, dof_coords,
                 boundary_dofs, gauss_weights, gauss_jacobian_inv, precompute_gauss
@@ -31,7 +31,7 @@ function _coupled_setup(m, p, R1)
     ndofs = dof.ndofs
     w = gauss_weights(mesh, tq)
     Ji = gauss_jacobian_inv(mesh, tq)
-    fd(x) = XCTS.CoupledFreeData(inverse_conformal_metric(m, x), conformal_metric(m, x),
+    fd(x) = HexInitialData.CoupledFreeData(inverse_conformal_metric(m, x), conformal_metric(m, x),
                                  conformal_christoffel(m, x), conformal_ricci_scalar(m, x),
                                  mean_curvature(m, x),
                                  ForwardDiff.gradient(y -> mean_curvature(m, y), SVector{3, Float64}(x)),
@@ -75,7 +75,7 @@ end
     # The pointwise-tangent Jacobian matches a finite-difference directional derivative
     # of the residual (validates the flux/source AD + basis-contraction assembly).
     (mesh3, tq3, dof3, ndofs3, w3, Ji3, P3, U3) = _coupled_setup(m, 3, 1.5)
-    J = XCTS.assemble_coupled_jacobian_tangent(U3, dof3, mesh3, tq3, w3, Ji3, P3)
+    J = HexInitialData.assemble_coupled_jacobian_tangent(U3, dof3, mesh3, tq3, w3, Ji3, P3)
     v = cos.(0.1 .* (1:(5ndofs3))); v ./= norm(v)
     ε = 1e-6
     R0 = assemble_coupled_residual(U3, dof3, mesh3, tq3, w3, Ji3, P3)
@@ -116,7 +116,7 @@ end
         @test length(h) ≥ 7 && h[7] < 1e-7
         @test sf.relψ < 2 * s3.relψ && sf.relQ < 2 * s3.relQ && sf.relβ < 2 * s3.relβ
         nd = sf.dof.ndofs
-        nodal = maximum(abs(sf.U[4nd + g] - XCTS._densitized_lapse(mS, X3[g]) * sf.U[g]^7)
+        nodal = maximum(abs(sf.U[4nd + g] - HexInitialData._densitized_lapse(mS, X3[g]) * sf.U[g]^7)
                         for g in 1:nd if all(isfinite, X3[g]) && !(g in bd3))
         @test nodal ≤ sf.result.rnorm   # each nodal row is one component of the residual
     end
@@ -139,9 +139,9 @@ end
         ψ = conformal_factor(mbst, x); α = lapse(mbst, x); Q = α * ψ
         β = SVector{3, Float64}(shift(mbst, x))
         dβ = SMatrix{3, 3, Float64}(ForwardDiff.jacobian(y -> SVector{3}(shift(mbst, y)), x))
-        M = XCTS._Mcov(dβ, conformal_christoffel(mbst, x), β[1], β[2], β[3])
+        M = HexInitialData._Mcov(dβ, conformal_christoffel(mbst, x), β[1], β[2], β[3])
         γ = ψ^4 * γ̃d; Km = mean_curvature(mbst, x)
-        Kfrom(u) = ψ^(-2) * XCTS._lower((ψ^7 / (2Q)) * (XCTS._Lf(M, γ̃u) - u), γ̃d) + (Km / 3) * γ
+        Kfrom(u) = ψ^(-2) * HexInitialData._lower((ψ^7 / (2Q)) * (HexInitialData._Lf(M, γ̃u) - u), γ̃d) + (Km / 3) * γ
         Kex = extrinsic_curvature(mbst, x)
         @test maximum(abs, Kfrom(ũ) - Kex) < 1e-12
         @test maximum(abs, Kfrom(zero(ũ)) - Kex) > 1e-3        # without ũ it is not
@@ -159,10 +159,10 @@ end
     kw = (; tol = 1e-14, maxit = 25, posfloor = nothing, αmin = 1 / 1024, verbose = false,
           linsolve = (K, b) -> Matrix(K) \ b)
     for dogleg in (false, true)
-        r = XCTS._newton_core(n, Dict{Int, Float64}(), res, jac, zeros(n); kw..., dogleg, stall_steps = 3)
+        r = HexInitialData._newton_core(n, Dict{Int, Float64}(), res, jac, zeros(n); kw..., dogleg, stall_steps = 3)
         @test r.iters == 3 && !r.converged
         @test all(r.history[i] ≈ 0.95 * r.history[i - 1] for i in 2:length(r.history))
-        r0 = XCTS._newton_core(n, Dict{Int, Float64}(), res, jac, zeros(n); kw..., dogleg)
+        r0 = HexInitialData._newton_core(n, Dict{Int, Float64}(), res, jac, zeros(n); kw..., dogleg)
         @test r0.iters == 25 && !r0.converged
     end
 end

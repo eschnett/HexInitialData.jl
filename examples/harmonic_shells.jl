@@ -11,7 +11,7 @@
 # Shell edges in units of the hole's mass M_A: R1 (the sphere), r_0 = 2/5, r_1 = 3/4, the
 # horizon 1, then 2, 4, and 7 (short of the other hole at d = 8 with M_A = 1/2).
 
-using XCTS
+using HexInitialData
 using HexCGSEM: ReferenceElement
 using StaticArrays: SVector
 using Printf, Serialization

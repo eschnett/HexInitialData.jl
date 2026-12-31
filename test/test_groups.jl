@@ -1,7 +1,7 @@
 # The test files, the tier of each, and how a run splits them over processes (CODE.md,
 # "Tests"; TreeAMR's TESTING.md for the rules). Every test file runs on its own, so any split
 # of them is a correct one: the weights below only balance it. The layout itself is the
-# shared module's, `TreeTests` (`testfile`, `suite_plan`, `run_suite`); what is XCTS's is
+# shared module's, `TreeTests` (`testfile`, `suite_plan`, `run_suite`); what is HexInitialData's is
 # the list.
 #
 # A test file (`testfile`): its seconds alone in a process at one thread, compilation
@@ -23,6 +23,6 @@ const TEST_FILES = [testfile("horizon_bc_tests", 144),
                     testfile("io_tests", 20)]
 
 # A group lighter than a minute of weight is not worth a process, since each pays the
-# shared compilation again (the shared module's default). `XCTS_TEST_GROUPS` sets the number
+# shared compilation again (the shared module's default). `HEXINITIALDATA_TEST_GROUPS` sets the number
 # of groups by hand.
 const GROUP_SECONDS = 60

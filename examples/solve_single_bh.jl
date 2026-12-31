@@ -13,7 +13,7 @@
 #
 # Run (threaded recommended): JULIA_NUM_THREADS=8 julia --project=. examples/solve_single_bh.jl
 
-using XCTS
+using HexInitialData
 using HexMeshes: make_one_hole_ball_mortar_mesh
 using Printf
 

@@ -15,7 +15,7 @@
 # NB the global constraint norm is NODE-weighted (`weighting=:node`), NOT a physical-volume
 # integral, so the compactified far field near i⁰ does not dominate the error measure.
 
-using XCTS
+using HexInitialData
 using HexMeshes: make_one_hole_ball_mortar_mesh, make_asymmetric_two_hole_ball_mortar_mesh
 using StaticArrays: SVector
 using Printf

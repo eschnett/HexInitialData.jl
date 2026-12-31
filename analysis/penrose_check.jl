@@ -4,7 +4,7 @@
 # XCTS data is not physically valid (the residual converged to bad data).
 #
 # Usage:  julia --project=. analysis/penrose_check.jl <checkpoint.jls> [adm_R]
-using XCTS, Serialization, StaticArrays, Printf
+using HexInitialData, Serialization, StaticArrays, Printf
 using HexMeshes: make_two_hole_ball_mortar_mesh
 using HexCGSEM: ReferenceElement, DofHandler
 
@@ -24,7 +24,7 @@ adm = adm_quantities(m, U, dof, mesh, refel; R = admR)
         adm.M_ADM, string(round.(Tuple(adm.J_ADM); digits = 4)))
 
 ah(o, rg) = try
-    XCTS.apparent_horizon(m, U, dof, mesh, refel; origin = o, lmax = 12, r_guess = rg, maxiters = 800)
+    HexInitialData.apparent_horizon(m, U, dof, mesh, refel; origin = o, lmax = 12, r_guess = rg, maxiters = 800)
 catch
     nothing
 end

@@ -13,7 +13,7 @@
 # Run (threaded): JULIA_NUM_THREADS=8 julia --project=. examples/solve_binary_bh.jl
 # Optional CLI args: d (separation, default 3.0)   p (degree, default 2)   Ω₀ (orbital, default 0.0)
 
-using XCTS
+using HexInitialData
 using HexMeshes: make_two_hole_ball_mortar_mesh
 using HexCGSEM: ReferenceElement
 using StaticArrays: SVector
