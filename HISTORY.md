@@ -1,4 +1,4 @@
-# XCTS.jl — history
+# HexInitialData.jl — history
 
 How the package got where it is. The current design is in [CODE.md](CODE.md).
 
@@ -20,11 +20,13 @@ How the package got where it is. The current design is in [CODE.md](CODE.md).
 - [Solution files](#solution-files)
 - [Adaptive h-runaway](#adaptive-h-runaway)
 - [Point evaluation](#point-evaluation)
+- [Rename to HexInitialData](#rename-to-hexinitialdata)
 
 ## Origin
 
-XCTS.jl is the structured/spectral, exact-geometry successor to a Gridap-based prototype
-whose unstructured curved-tet meshes capped accuracy at ~2e-4.
+HexInitialData.jl (XCTS.jl until 2026-12-31, [below](#rename-to-hexinitialdata)) is the
+structured/spectral, exact-geometry successor to a Gridap-based prototype whose unstructured
+curved-tet meshes capped accuracy at ~2e-4.
 
 ## Linear solver
 
@@ -264,3 +266,18 @@ compared; `K` differs by up to `7·10⁻¹⁶` relative, where the compiler fuse
 multiply-adds in the same expression. Rejected: a method per degree (`Val(p + 1)`), which
 needs a dispatch at every call and compiles each degree, and sum factorization, which would
 round differently.
+
+## Rename to HexInitialData
+
+2026-12-31, at Erik's request: the package was XCTS.jl, an acronym few know outside
+numerical relativity, and its siblings on the same meshes carry a `Hex` prefix. It is now
+HexInitialData.jl: the module, `src/HexInitialData.jl`, the checkout `~/src/jl/HexInitialData`
+and the GitHub repository (the old address redirects). The UUID is the old one. What names
+the method keeps its name: `solve_xcts`, `solve_xcts_adaptive`, the examples' `XCTS_*`
+variables, and in a solution file `format = "XCTS solution"` and `xcts_version`, so files
+written before the rename still read. What the test runner derives from the package's name
+changed with it: `HEXINITIALDATA_TEST_TIER` (was `XCTS_TEST_TIER`),
+`HEXINITIALDATA_TEST_GROUPS`, and the runs' last line, `HexInitialData tests, …`, which
+`jobs/gate.toml` and `jobs/full.toml` read. Earlier entries of this file keep the old name.
+Rejected: `HexXCTS` (keeps the acronym), `HexConformalThinSandwich` (long, and names one
+method where the package may gain others), `HexEinsteinConstraints`, `HexBlackHoleInitialData`.

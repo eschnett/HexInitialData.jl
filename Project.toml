@@ -1,4 +1,4 @@
-name = "XCTS"
+name = "HexInitialData"
 uuid = "ca396448-f9bf-45bc-884e-0091c9bcdc40"
 version = "0.1.0"
 authors = ["Erik Schnetter <schnetter@gmail.com>"]

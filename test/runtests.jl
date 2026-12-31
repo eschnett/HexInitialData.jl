@@ -1,5 +1,5 @@
 # The test suite (TreeAMR's TESTING.md has the rules; "Tests" in CODE.md what is in which
-# tier). With no arguments it runs the files of this run's tier, `XCTS_TEST_TIER` (`quick`
+# tier). With no arguments it runs the files of this run's tier, `HEXINITIALDATA_TEST_TIER` (`quick`
 # unless set; `gate`, `full`), split over as many processes as the core budget allows,
 # `TREE_TEST_CORES` (3 unless set), holding the machine-wide test lock. With test file names
 # as arguments it runs those, in this process:
@@ -17,7 +17,7 @@ using Test
 include(joinpath(@__DIR__, "shared", "TreeTests.jl"))
 using .TreeTests
 
-const TIER = set_tier!("XCTS")
+const TIER = set_tier!("HexInitialData")
 include("test_groups.jl")
 
 const VERBOSE = get(ENV, "TREE_TEST_VERBOSE", "") == "1"
@@ -33,7 +33,7 @@ if isempty(ARGS)
           "of $(PLAN.threads) thread(s), on a budget of $(PLAN.budget) cores"
     try
         with_test_lock() do
-            @testset "XCTS.jl" begin
+            @testset "HexInitialData.jl" begin
                 @testset "Every test file is in a tier" begin
                     # A file that `TEST_FILES` does not name runs in no tier, and nothing
                     # else would notice.
@@ -46,10 +46,10 @@ if isempty(ARGS)
     finally
         report_left_out(; files = left_out_files(TEST_FILES))
         println("\nAt most $NPROCESSES test process(es) at a time.")
-        report_outcome("XCTS", PASSED[], time() - START)
+        report_outcome("HexInitialData", PASSED[], time() - START)
     end
 else
-    using XCTS
+    using HexInitialData
 
     const SELECTED = selected_test_files(TEST_FILES, ARGS)
     @info "Running $(length(SELECTED)) test file(s) in the $TIER tier on " *
@@ -57,7 +57,7 @@ else
 
     try
         with_test_lock() do
-            @testset verbose = VERBOSE "XCTS.jl" begin
+            @testset verbose = VERBOSE "HexInitialData.jl" begin
                 for file in SELECTED
                     timed(file) do
                         include("$file.jl")
@@ -69,6 +69,6 @@ else
     finally
         report_times()
         report_left_out()
-        report_outcome("XCTS", PASSED[], time() - START)
+        report_outcome("HexInitialData", PASSED[], time() - START)
     end
 end

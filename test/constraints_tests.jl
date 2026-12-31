@@ -8,7 +8,7 @@
 #     that floor (the vacuum solve adds no constraint violation).
 
 using Test
-using XCTS
+using HexInitialData
 using SpacetimeMetrics: KerrSchild, ddmetric, SpatialRicciScalar
 using HexMeshes: make_shell_mesh, make_one_hole_ball_mortar_mesh,
                  make_asymmetric_two_hole_ball_mortar_mesh, is_conforming
@@ -32,7 +32,7 @@ end
                                                                 (("Schwarzschild", KerrSchild(1.0, 0.0)),
                                                                  ("Kerr a=0.6", KerrSchild(1.0, 0.6)))
         for xs in pts
-            γ = XCTS.spatial_metric(m, xs)
+            γ = HexInitialData.spatial_metric(m, xs)
             ∂γ, ∂²γ = _analytic_metric_derivs(m, xs)
             _, R = ricci_from_fields(γ, ∂γ, ∂²γ)
             @test R ≈ SpatialRicciScalar(m, SVector(0.0, xs...)) atol = 1e-8
@@ -43,8 +43,8 @@ end
                                                   (("Schwarzschild", KerrSchild(1.0, 0.0)),
                                                    ("Kerr a=0.6", KerrSchild(1.0, 0.6)))
         for xs in pts
-            γ = XCTS.spatial_metric(m, xs)
-            K = XCTS.extrinsic_curvature(m, xs)
+            γ = HexInitialData.spatial_metric(m, xs)
+            K = HexInitialData.extrinsic_curvature(m, xs)
             ∂γ, ∂²γ = _analytic_metric_derivs(m, xs)
             # pure-field forms
             @test abs(hamiltonian_from_fields(γ, K, ∂γ, ∂²γ)) < 1e-8

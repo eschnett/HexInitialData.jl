@@ -12,7 +12,7 @@
 # Single-BH validation uses the direct LU (`linear = :lu`, machine precision).
 
 using Test
-using XCTS
+using HexInitialData
 using HexMeshes: make_shell_mesh, make_one_hole_ball_mortar_mesh, is_conforming
 using HexCGSEM: ReferenceElement
 using StaticArrays: SVector
@@ -26,11 +26,11 @@ using ForwardDiff: ForwardDiff
     m = SuperposedKerrSchild([(mass = 1.0,)])
     onsphere(r, θ, φ) = SVector(r * sin(θ) * cos(φ), r * sin(θ) * sin(φ), r * cos(θ))
     dirs = ((0.3, 0.7), (1.1, 2.0), (2.4, 4.5), (1.5708, 0.0))
-    res_h = [XCTS.horizon_bc_residual(m, onsphere(2.0, θ, φ)) for (θ, φ) in dirs]
+    res_h = [HexInitialData.horizon_bc_residual(m, onsphere(2.0, θ, φ)) for (θ, φ) in dirs]
     @test maximum(abs, res_h) < 1e-12                       # closes at the horizon
     @test maximum(res_h) - minimum(res_h) < 1e-12           # spherically symmetric
-    @test all(XCTS.horizon_bc_residual(m, onsphere(1.5, θ, φ)) < -1e-3 for (θ, φ) in dirs)  # inside
-    @test all(XCTS.horizon_bc_residual(m, onsphere(2.5, θ, φ)) >  1e-3 for (θ, φ) in dirs)  # outside
+    @test all(HexInitialData.horizon_bc_residual(m, onsphere(1.5, θ, φ)) < -1e-3 for (θ, φ) in dirs)  # inside
+    @test all(HexInitialData.horizon_bc_residual(m, onsphere(2.5, θ, φ)) >  1e-3 for (θ, φ) in dirs)  # outside
 end
 
 @testset "coupled XCTS apparent-horizon Robin BC on ψ" begin
@@ -133,21 +133,21 @@ end
     holes = [(mass = 0.5, position = (3.0, 0.0, 0.0), width = 6.0),
              (mass = 0.5, position = (-3.0, 0.0, 0.0), width = 6.0)]
     for mh in (SuperposedKerrSchild(holes), SuperposedKerrSchildSpEC(holes))
-        @test XCTS._default_centers(mh) == [SVector(3.0, 0.0, 0.0), SVector(-3.0, 0.0, 0.0)]
+        @test HexInitialData._default_centers(mh) == [SVector(3.0, 0.0, 0.0), SVector(-3.0, 0.0, 0.0)]
     end
     mh = SuperposedKerrSchildSpEC(holes)
-    cs = XCTS._default_centers(mh)
+    cs = HexInitialData._default_centers(mh)
     coords = [SVector(4.0, 0.0, 0.0), SVector(3.0, 1.0, 0.0), SVector(-3.0, 0.0, 1.0), SVector(-2.0, 0.0, 0.0)]
-    Ωs = XCTS._horizon_omegas([(0.0, 0.0, 0.1), (0.2, 0.0, 0.0)], 0.0, (0.0, 0.0, 1.0), 2)
-    ss, vs = XCTS._shift_bc_data(mh, coords, 1:4, cs, Ωs)
+    Ωs = HexInitialData._horizon_omegas([(0.0, 0.0, 0.1), (0.2, 0.0, 0.0)], 0.0, (0.0, 0.0, 1.0), 2)
+    ss, vs = HexInitialData._shift_bc_data(mh, coords, 1:4, cs, Ωs)
     for (x, v, s) in zip(coords, vs, ss)
         k = x[1] > 0 ? 1 : 2
         @test v ≈ -cross(Ωs[k], x - cs[k])
         @test dot(s, x - cs[k]) > 0                     # normal points away from its own hole
     end
-    @test XCTS._horizon_omegas(nothing, 0.1, (0.0, 0.0, 2.0), 2) == fill(SVector(0.0, 0.0, -0.1), 2)
-    @test_throws ArgumentError XCTS._horizon_omegas([(0.0, 0.0, 0.1)], 0.0, (0.0, 0.0, 1.0), 2)
-    @test_throws ArgumentError XCTS._horizon_omegas([(0.0, 0.0, 0.1)], 0.1, (0.0, 0.0, 1.0), 1)
+    @test HexInitialData._horizon_omegas(nothing, 0.1, (0.0, 0.0, 2.0), 2) == fill(SVector(0.0, 0.0, -0.1), 2)
+    @test_throws ArgumentError HexInitialData._horizon_omegas([(0.0, 0.0, 0.1)], 0.0, (0.0, 0.0, 1.0), 2)
+    @test_throws ArgumentError HexInitialData._horizon_omegas([(0.0, 0.0, 0.1)], 0.1, (0.0, 0.0, 1.0), 1)
 end
 
 @tier :gate @testset "spinning hole with Kerr's horizon angular velocity" begin
@@ -189,16 +189,16 @@ end
     holes = [(mass = 0.5, position = (3.0, 0.0, 0.0), velocity = (0.0, 0.1, 0.0)),
              (mass = 0.5, position = (-3.0, 0.0, 0.0), velocity = (0.0, -0.1, 0.0))]
     mh = SuperposedKerrSchildSpEC(holes)
-    Vs = XCTS._horizon_velocities(nothing, mh, 2)
+    Vs = HexInitialData._horizon_velocities(nothing, mh, 2)
     @test Vs == [SVector(0.0, 0.1, 0.0), SVector(0.0, -0.1, 0.0)]
     @test SuperposedKerrSchild(mh.base.components, mh.base.centers, mh.base.widths).velocities == fill(zero(SVector{3, Float64}), 2)
-    @test XCTS._horizon_velocities(nothing, mh.base.components[1], 3) == fill(zero(SVector{3, Float64}), 3)
-    @test_throws ArgumentError XCTS._horizon_velocities(nothing, mh, 3)
-    @test_throws ArgumentError XCTS._horizon_velocities([(0.0, 0.0, 0.0)], mh, 2)
-    cs = XCTS._default_centers(mh)
+    @test HexInitialData._horizon_velocities(nothing, mh.base.components[1], 3) == fill(zero(SVector{3, Float64}), 3)
+    @test_throws ArgumentError HexInitialData._horizon_velocities(nothing, mh, 3)
+    @test_throws ArgumentError HexInitialData._horizon_velocities([(0.0, 0.0, 0.0)], mh, 2)
+    cs = HexInitialData._default_centers(mh)
     Ωs = [SVector(0.0, 0.0, 0.1), SVector(0.0, 0.0, 0.0)]
     coords = [SVector(4.0, 0.0, 0.0), SVector(-3.0, 0.0, 1.0)]
-    _, vs = XCTS._shift_bc_data(mh, coords, 1:2, cs, Ωs, Vs)
+    _, vs = HexInitialData._shift_bc_data(mh, coords, 1:2, cs, Ωs, Vs)
     @test vs[1] ≈ -Vs[1] - cross(Ωs[1], coords[1] - cs[1])
     @test vs[2] ≈ -Vs[2]
 

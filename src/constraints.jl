@@ -9,7 +9,7 @@
 # check that a converged solution satisfies Einstein's equations, and a quantitative
 # measure of how badly the (unsolved) superposed free data violates them.
 #
-# Sign/index conventions (matching SpacetimeMetrics + the rest of XCTS):
+# Sign/index conventions (matching SpacetimeMetrics + the rest of HexInitialData):
 #   * NR/ADM extrinsic curvature  K_ij = −½ £_n γ_ij, so the vacuum Hamiltonian is
 #     ³R + K² − K_ij K^ij = 0 (Baumgarte–Shapiro).  No sign flip when combining
 #     `SpatialRicciScalar` with `ExtrinsicCurvature`.

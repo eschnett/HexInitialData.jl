@@ -1,5 +1,5 @@
 """
-    XCTS
+    HexInitialData
 
 Solve the Einstein constraint equations in the Extended Conformal Thin-Sandwich
 (XCTS) formulation for binary (or single, for testing) superposed-Kerr-Schild black
@@ -33,9 +33,9 @@ spatial infinity i⁰. See `CODE.md` for the supported configuration.
                      constraint indicators, per-region h / global-p refinement, quality guard,
                      transfer warm-start) that automates the choice of mesh parameters.
 * `io.jl`          — `save_solution` / `load_solution`: a solution as an HDF5 file that
-                     depends on neither Julia's version nor XCTS's types.
+                     depends on neither Julia's version nor HexInitialData's types.
 """
-module XCTS
+module HexInitialData
 
 include("newton.jl")
 include("freedata.jl")
@@ -65,4 +65,4 @@ export transfer_solution
 export solve_xcts_adaptive
 export save_solution, load_solution, harmonic_holes_free_data
 
-end # module XCTS
+end # module HexInitialData

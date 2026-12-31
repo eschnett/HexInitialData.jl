@@ -1,4 +1,4 @@
-# A solution as a file that does not depend on Julia's version or on XCTS's types:
+# A solution as a file that does not depend on Julia's version or on HexInitialData's types:
 # HDF5, with the mesh, the DOF numbering and the solved fields stored explicitly as
 # arrays, and the free data as the parameters of the analytic metric they are
 # (`CODE.md`, "Solution files").
@@ -244,7 +244,7 @@ function load_solution(path::AbstractString; check::Bool = true)
             throw(ArgumentError("load_solution: $path is not an XCTS solution file"))
         v = read(a["format_version"])
         v == SOLUTION_FORMAT_VERSION ||
-            throw(ArgumentError("load_solution: $path has format version $v; this XCTS " *
+            throw(ArgumentError("load_solution: $path has format version $v; this HexInitialData " *
                                 "reads version $SOLUTION_FORMAT_VERSION"))
         p = Int(read_attribute(f["solution"], "p"))
         mesh = _read_mesh(f["mesh"])

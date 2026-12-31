@@ -11,7 +11,7 @@ export JULIA_DEPOT_PATH=/home/eschnetter/claude/depot
 export JULIA_EXCLUSIVE=1
 export OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-64}
 export PATH="$HOME/.juliaup/bin:$PATH"          # ensure the juliaup julia is found under srun
-cd /home/eschnetter/claude/jl/XCTS
+cd /home/eschnetter/claude/jl/HexInitialData
 
 echo "=== precompile (compute node) $(date) ==="
 julia -t 8 --project=. -e 'using Pkg; Pkg.precompile()' 2>&1 | tail -3
@@ -19,7 +19,7 @@ julia -t 8 --project=. -e 'using Pkg; Pkg.precompile()' 2>&1 | tail -3
 task=${1:-test}; shift 2>/dev/null || true
 echo "=== run: $task  $(date) ==="
 case "$task" in
-  test)   XCTS_TEST_TIER=full TREE_TEST_CORES=64 julia -t 1 --project=. -e 'using Pkg; Pkg.test()' ;;
+  test)   HEXINITIALDATA_TEST_TIER=full TREE_TEST_CORES=64 julia -t 1 --project=. -e 'using Pkg; Pkg.test()' ;;
   single) julia -t 64 --project=. examples/solve_single_bh.jl "$@" ;;
   binary) julia -t 64 --project=. examples/solve_binary_bh.jl "$@" ;;
   cont)   julia -t 64 --project=. examples/continuation_separation.jl "$@" ;;

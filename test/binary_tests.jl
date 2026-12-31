@@ -5,7 +5,7 @@
 # Realistic binary solves run on Symmetry (too large for the laptop, and the close
 # common-horizon binary sits at the documented compactness ceiling). Here we check the
 # setup builds and the free data is valid; the full coupled solve runs only in the full
-# tier (`XCTS_TEST_TIER=full`).
+# tier (`HEXINITIALDATA_TEST_TIER=full`).
 #
 # Mass convention: the bare masses sum to 1 (M₁ = M₂ = ½). With the AH BC the excision
 # radius R1 IS each hole's horizon (Schwarzschild r₊ = 2M = 1 for M = ½), so the
@@ -13,7 +13,7 @@
 # not by raising the mass.
 
 using Test
-using XCTS
+using HexInitialData
 using HexMeshes: make_two_hole_ball_mortar_mesh, is_conforming
 using StaticArrays: SVector
 

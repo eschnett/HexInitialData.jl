@@ -1,6 +1,6 @@
 # Analysis of the XCTS superposed-Kerr-Schild initial data
 
-*Physical validation of the binary-black-hole initial data produced by `XCTS.jl` in its
+*Physical validation of the binary-black-hole initial data produced by `HexInitialData.jl` in its
 cleaned, single-supported-path form (mortar mesh + SpEC free data + isolated-horizon
 excision BCs + ILU-GMRES; see [`../CODE.md`](../CODE.md#purpose-and-requirements)): convergence, comparison to the
 same-approach SpEC code, independent ADM-constraint evaluation, and horizon/spin
@@ -20,7 +20,7 @@ diagnostics.*
 
 ## 0. Method in one paragraph
 
-`XCTS.jl` solves the Einstein constraints in the **Extended Conformal Thin-Sandwich**
+`HexInitialData.jl` solves the Einstein constraints in the **Extended Conformal Thin-Sandwich**
 form for five fields (conformal factor ψ, shift βⁱ, Q = αψ) on **continuous-Galerkin
 spectral-element** meshes (`HexCGSEM`/`HexMeshes`) **compactified to spatial infinity i⁰**,
 with non-conforming **mortar** coupling that decouples fine near-hole resolution from a
@@ -84,7 +84,7 @@ of **Lovelace, Owen, Pfeiffer & Chu (2008)** [PRD 78, 084017;
 [arXiv:0805.4192](https://arxiv.org/abs/0805.4192)], in **SpEC**, building on Cook &
 Pfeiffer's quasi-equilibrium excision conditions.
 
-| Aspect | `XCTS.jl` | SpEC SKS (Lovelace+2008) |
+| Aspect | `HexInitialData.jl` | SpEC SKS (Lovelace+2008) |
 |---|---|---|
 | Formulation | XCTS for (ψ, βⁱ, αψ) | **same** |
 | Free data | superposed Kerr-Schild, direct K, Gaussian attenuation (M ≲ w ≲ d) | **same** |

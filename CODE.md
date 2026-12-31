@@ -1,4 +1,4 @@
-# XCTS.jl — design
+# HexInitialData.jl — design
 
 The current design of the package and the reasons for it. For users, see
 [README.md](README.md); for how the package got here, see [HISTORY.md](HISTORY.md).
@@ -332,7 +332,7 @@ budget and returned its `p = 2` value, M_ADM = 1.311; with them it raises p to 4
 ## Solution files
 
 `save_solution` and `load_solution` (`src/io.jl`) write and read a solution as HDF5 that
-neither Julia's version nor XCTS's types can make unreadable, unlike `Serialization`, whose
+neither Julia's version nor HexInitialData's types can make unreadable, unlike `Serialization`, whose
 files only the same Julia and the same struct layouts read back. `examples/harmonic_holes.jl
 save=<file>.h5` writes one; any other name keeps `Serialization`.
 
@@ -354,7 +354,7 @@ The two files of a test-sized solve (`test/io_tests.jl`) and of `harmonic_holes.
 
 | Path | Contents |
 |---|---|
-| `/` attributes | `format = "XCTS solution"`, `format_version`, `xcts_version`, `julia_version`, `created` |
+| `/` attributes | `format = "XCTS solution"`, `format_version`, `xcts_version` (the package's version; both names are older than the package's and are part of the format), `julia_version`, `created` |
 | `solution/U` | `ndofs × 5`, the columns ψ, β^x, β^y, β^z, Q (`solve_xcts`'s field-major vector) |
 | `solution/local2global` | `Int32[(p+1)³, Ne]`: element `e`'s nodal values of a field are `U[local2global[:, e], f]`, at the GLL nodes, `ξ` fastest |
 | `solution/nodes` | the GLL nodes of degree `p` on `[0, 1]`; attributes `p`, `ndofs` |
@@ -378,7 +378,7 @@ field). At `p = 3` the file of the single hole is 1.1 MB.
 
 ## Code structure
 
-- `src/XCTS.jl` — module, includes, exports; its docstring lists what each file does.
+- `src/HexInitialData.jl` — module, includes, exports; its docstring lists what each file does.
 - `src/freedata.jl` — superposed Kerr-Schild free data and XCTS conformal fields.
 - `src/horizon_bc.jl` — Cook–Pfeiffer θ = 0 apparent-horizon Robin condition on ψ.
 - `src/newton.jl` — `_newton_core`, line-search / dogleg Newton engine.
@@ -409,8 +409,8 @@ conforming and mortar meshes), the matrix-free path against the assembled one, t
 independent constraint / ADM diagnostics, the adaptive driver, `ũ` for a boosted hole,
 per-hole horizon spins and velocities, and the binary setup and solve. It follows TreeAMR's
 [TESTING.md](https://github.com/eschnett/TreeAMR.jl/blob/main/TESTING.md): three nested
-tiers chosen by `XCTS_TEST_TIER`, with TreeAMR's runner (`test/shared/TreeTests.jl`, a copy,
-since XCTS does not depend on TreeAMR and keeps Julia 1.11). The test files and their
+tiers chosen by `HEXINITIALDATA_TEST_TIER`, with TreeAMR's runner (`test/shared/TreeTests.jl`, a copy,
+since HexInitialData does not depend on TreeAMR and keeps Julia 1.11). The test files and their
 weights are in `test/test_groups.jl`; every file runs on its own.
 
 - **quick** keeps every claim at its cheapest instantiation: the conforming-shell solves

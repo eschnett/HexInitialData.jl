@@ -1,6 +1,6 @@
-# XCTS.jl
+# HexInitialData.jl
 
-[![CI](https://github.com/eschnett/XCTS.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/eschnett/XCTS.jl/actions/workflows/CI.yml)
+[![CI](https://github.com/eschnett/HexInitialData.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/eschnett/HexInitialData.jl/actions/workflows/CI.yml)
 
 High-accuracy initial data for the Einstein equations: solve the constraints in the
 **Extended Conformal Thin-Sandwich (XCTS)** formulation for binary (or single, for
@@ -31,7 +31,7 @@ next to this repository, then run `julia --project=. -e 'using Pkg; Pkg.instanti
 ## Usage
 
 ```julia
-using XCTS, HexMeshes
+using HexInitialData, HexMeshes
 
 # Single black hole (for testing): the full coupled solve on a one-hole mortar mesh with
 # the isolated-horizon excision BCs. Recovers the analytic background to high accuracy.

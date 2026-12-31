@@ -37,7 +37,7 @@
 #     JULIA_NUM_THREADS=64 julia --project=. examples/continuation_separation.jl [p] [d0] [dtarget]
 # Optional CLI args: p (degree, default 2), d0 (start separation), dtarget (final separation).
 
-using XCTS
+using HexInitialData
 using HexMeshes: make_asymmetric_two_hole_ball_mortar_mesh, is_conforming
 using HexCGSEM: DofHandler, ReferenceElement
 using StaticArrays: SVector

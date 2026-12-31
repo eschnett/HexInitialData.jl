@@ -6,7 +6,7 @@
 # equal the constructed solution's horizon mass and spin to that accuracy.
 
 using Test
-using XCTS
+using HexInitialData
 using SpacetimeMetrics: metric, KerrSchild
 using HexMeshes: make_shell_mesh, make_two_hole_ball_mortar_mesh, element_point_and_jac, locate_point,
                  tensor_interp_grad
@@ -64,8 +64,8 @@ end
 
     # point-wise reconstruction matches the background to the solve accuracy
     xchk = SVector(2.2, 0.3, -0.4)
-    γs, _, Ks = XCTS._solved_geometry(m, sol.U, sol.dof, mesh, refel, xchk)
-    fb = XCTS.adm_fields(m, xchk)
+    γs, _, Ks = HexInitialData._solved_geometry(m, sol.U, sol.dof, mesh, refel, xchk)
+    fb = HexInitialData.adm_fields(m, xchk)
     @test maximum(abs, γs - fb.γ) < 1e-3
     @test maximum(abs, Ks - fb.K) < 1e-2
 
@@ -88,23 +88,23 @@ end
     probe = Matrix{SVector{3, Float64}}(undef, 0, 0)
     close(a, b) = size(a) == size(b) && all(isapprox.(a, b; rtol = 1e-13, atol = 1e-15))
 
-    f = XCTS._SurfaceField(x -> XCTS.extrinsic_curvature(m, x))
+    f = HexInitialData._SurfaceField(x -> HexInitialData.extrinsic_curvature(m, x))
     @test applicable(f, probe)
     @test applicable(f, Xs[1])
-    @test close(f(Xs), map(x -> XCTS.extrinsic_curvature(m, x), Xs))
-    @test f(Xs[3]) == XCTS.extrinsic_curvature(m, Xs[3])
+    @test close(f(Xs), map(x -> HexInitialData.extrinsic_curvature(m, x), Xs))
+    @test f(Xs[3]) == HexInitialData.extrinsic_curvature(m, Xs[3])
 
-    c = XCTS._SurfaceCache(x -> (XCTS.spatial_metric(m, x), XCTS.extrinsic_curvature(m, x)))
-    γ = XCTS._SurfaceComponent(c, 1)
-    K = XCTS._SurfaceComponent(c, 2)
+    c = HexInitialData._SurfaceCache(x -> (HexInitialData.spatial_metric(m, x), HexInitialData.extrinsic_curvature(m, x)))
+    γ = HexInitialData._SurfaceComponent(c, 1)
+    K = HexInitialData._SurfaceComponent(c, 2)
     @test applicable(γ, probe) && applicable(K, probe)
-    @test close(γ(Xs), map(x -> XCTS.spatial_metric(m, x), Xs))
+    @test close(γ(Xs), map(x -> HexInitialData.spatial_metric(m, x), Xs))
     Y = c.Y
-    @test close(K(Xs), map(x -> XCTS.extrinsic_curvature(m, x), Xs))
+    @test close(K(Xs), map(x -> HexInitialData.extrinsic_curvature(m, x), Xs))
     @test c.Y === Y                                   # the same surface: no second evaluation
     Xs2 = Xs .+ Ref(SVector(0.1, 0.0, 0.0))
-    @test close(K(Xs2), map(x -> XCTS.extrinsic_curvature(m, x), Xs2))   # another surface
-    @test γ(Xs2[2]) == XCTS.spatial_metric(m, Xs2[2])
+    @test close(K(Xs2), map(x -> HexInitialData.extrinsic_curvature(m, x), Xs2))   # another surface
+    @test γ(Xs2[2]) == HexInitialData.spatial_metric(m, Xs2[2])
 end
 
 # Points of every kind for the evaluator: inside elements and on their faces, edges and
@@ -146,7 +146,7 @@ _evaluation_bytes(args...) = @allocated _evaluate_all!(args...)
     # The last degree has more nodes than the evaluator holds without the heap: only the
     # agreement holds there.
     for (m, mesh, centers, R, p) in ((m2, pair, cs, R1, 2), (m1, shell, [zero(cs[1])], 1.5, 10),
-                                     (m1, shell, [zero(cs[1])], 1.5, XCTS._MAX_NODES))
+                                     (m1, shell, [zero(cs[1])], 1.5, HexInitialData._MAX_NODES))
         dof = DofHandler(mesh, p)
         refel = ReferenceElement(Float64, p)
         U = 1 .+ 1e-2 .* rand(rng, 5 * dof.ndofs)
@@ -155,8 +155,8 @@ _evaluation_bytes(args...) = @allocated _evaluate_all!(args...)
 
         agree = map(Xs) do x
             e, ξ = locate_point(mesh, x)
-            e == 0 && return solved_spacetime(args..., x).γ == XCTS.adm_fields(m, x).γ
-            v, G = XCTS._interp_fields(U, dof, e, ξ, refel.nodes)
+            e == 0 && return solved_spacetime(args..., x).γ == HexInitialData.adm_fields(m, x).γ
+            v, G = HexInitialData._interp_fields(U, dof, e, ξ, refel.nodes)
             s = solved_spacetime(args..., x)
             fields = all(1:5) do k
                 ue = reshape(U[(k - 1) * dof.ndofs .+ dof.local2global[:, e]], p + 1, p + 1, p + 1)
@@ -167,7 +167,7 @@ _evaluation_bytes(args...) = @allocated _evaluate_all!(args...)
         @test all(agree)
         @test count(x -> locate_point(mesh, x)[1] == 0, Xs) == length(centers)
 
-        p < XCTS._MAX_NODES || continue
+        p < HexInitialData._MAX_NODES || continue
         @test isconcretetype(Base.promote_op(solved_spacetime, typeof.(args)..., eltype(Xs)))
         out = [0.0]
         _evaluation_bytes(out, args..., Xs)               # compile
