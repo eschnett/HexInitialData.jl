@@ -250,8 +250,10 @@ GMRES solve.
 - The superposed background itself (`init = :seed`). For a separation sweep, walk
   the initial guess from well-separated to close holes (warm-start from the
   previous separation; see `examples/continuation_separation.jl`).
-- A continuation in the degree (`examples/harmonic_holes.jl pseq=2,4,…`): each degree from
-  the last one's solution. With `save=<file>` each finished degree but the last is saved to
+- A continuation in the degree (`examples/harmonic_holes.jl pseq=2,4,…`, and
+  `examples/continuation_degree.jl` for the Kerr-Schild pair with the horizon conditions,
+  which tabulates the diagnostics by degree): each degree from the last one's solution.
+  With `harmonic_holes.jl`'s `save=<file>` each finished degree but the last is saved to
   `<file>.p<p>`, or `<stem>.p<p>.h5` for `save=<stem>.h5` (through a temporary file), and
   `u0file=` that file resumes the sequence after it, skipping the degrees up to `p`: a job
   killed inside a degree loses that degree only.
@@ -392,8 +394,9 @@ field). At `p = 3` the file of the single hole is 1.1 MB.
 - `src/transfer.jl` — mesh-to-mesh warm-start transfer.
 - `src/adaptive.jl` — `solve_xcts_adaptive`, automated h/p mesh adaptation.
 - `src/io.jl` — `save_solution` / `load_solution`, [solution files](#solution-files).
-- `examples/` — driver scripts (single BH, binary, separation continuation, adaptive,
-  harmonic free data); options are passed as `key=value` arguments or `XCTS_*` env vars.
+- `examples/` — driver scripts (single BH, binary, separation continuation, degree
+  continuation, adaptive, harmonic free data); options are passed as `key=value` arguments
+  or `XCTS_*` env vars.
 - `jobs/` — SimLaunch job specs for cluster and laptop runs of the tests and examples.
 - `analysis/` — physics validation report and checks.
 
